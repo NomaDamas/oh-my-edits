@@ -49,6 +49,9 @@ DEFAULT_TIMEOUT = 30
 # Seconds per ipb verb. Every ipb call is bounded; a call that exceeds its bound is killed
 # (with its children) and raised as IpbTimeout.
 IPB_TIMEOUTS = {"tap": 20, "home": 20, "scroll": 30, "text": 40, "screenshot": 45}
+TUNNEL_WAKE_TIMEOUT = 60
+_IDLE_TUNNEL = re.compile(
+    r"([0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})\b[^\n]*tunnel disconnected")
 # The iOS paste prompt buttons (English and Korean UI strings).
 ALLOW_PASTE = ("Allow Paste", "붙여넣기 허용")
 TAB_BAR_TOP = 0.85    # tab-bar labels sit in the bottom 15% of the screen
@@ -97,9 +100,24 @@ def _run(cmd, timeout):
     return subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
 
 
+def _idle_tunnel(result):
+    """The CoreDevice id when ipb refused because the Wi-Fi tunnel went idle, else None.
+    ipb refuses at device selection, so nothing reached the phone."""
+    output = f"{result.stdout}\n{result.stderr}"
+    if "no device is wired or tunnelled" not in output:
+        return None
+    match = _IDLE_TUNNEL.search(output)
+    return match.group(1) if match else None
+
+
 def _ipb(*args, timeout=None):
     bound = timeout if timeout is not None else IPB_TIMEOUTS.get(args[0], DEFAULT_TIMEOUT)
     result = _run(["ipb", *args], bound)
+    device = _idle_tunnel(result) if result.returncode != 0 else None
+    if device:
+        # A Wi-Fi tunnel drops within a minute of idle time; any CoreDevice request reopens it.
+        _run(["xcrun", "devicectl", "device", "info", "details", "--device", device], TUNNEL_WAKE_TIMEOUT)
+        result = _run(["ipb", *args], bound)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip().splitlines()[-1:] or ["no output"]
         raise RuntimeError(f"ipb {args[0]} failed: {detail[0]}")

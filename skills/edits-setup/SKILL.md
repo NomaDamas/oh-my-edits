@@ -89,9 +89,10 @@ Rules the helper enforces:
 - `ph_tap` and `ph_tap_tab` refuse a label that is only inside a longer line, or that appears twice. Locate it with `ph_find` and tap with `ph_tap_point`.
 - A tap is refused near a destructive label (Delete, Remove, Reset, Erase, Sign out, and the Korean equivalents) unless you pass `allow_danger=True` for a target the user approved.
 - Every ipb call has a time bound. A call that outlives it is killed and raises a timeout error. Its effect on the phone is unknown, so observe the screen before you repeat it.
+- Over Wi-Fi the CoreDevice tunnel drops after about a minute of idle time, and ipb then refuses with "no device is wired or tunnelled ... tunnel disconnected" before it sends anything. The helper reopens the tunnel once (`xcrun devicectl device info details --device <id>`) and repeats that call. If it still fails, ask the user to wake the phone or connect USB. `doctor` does not do this: if it fails on device selection, run the `devicectl` command above once and run `doctor` again.
 - Print only the labels you need. Do not print whole-screen results.
 
-Status: unit-tested and OCR-checked on a synthetic image. Not yet run end to end on a device, and the `ph_scroll` direction is unverified. Treat the first device run as the check.
+Status (2026-11-29, iPhone 16 Pro, iOS 27.3, Edits 457.0.0, Wi-Fi): `doctor`, `ph_observe`, `ph_find`, `ph_wait`, `ph_tap_point`, and `ph_scroll("down")` worked on the device, and `down` revealed lower content. `ph_tap`, `ph_tap_tab`, `ph_type_text`, and `ph_home` are unit-tested only.
 
 ## Safety
 

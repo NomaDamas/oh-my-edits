@@ -14,10 +14,12 @@ This skill fills those lists from a short interview. It needs the iPhone surface
 
 ## 1. Read the current state
 
-1. Save a capture with `ph_observe(all_text=True, capture_path=<new file>)` and look at the image to see which screen is in front. If Edits is not in front, ask the user to open it. Do not launch apps or close what the user is doing.
+1. Save a capture with `ph_observe(all_text=True, capture_path=<new file>)` and look at the image to see which screen is in front. If Edits is not in front, ask the user to open it. Do not launch apps or close what the user is doing unless the user asks you to. If they do, launch Edits (bundle id `com.burbn.basel`) with `xcrun devicectl device process launch --device <udid> com.burbn.basel`; `xcrun devicectl list devices` shows the UDID.
 2. Open the Inspiration tab: the third icon in the bottom tab bar. Save a capture with `ph_observe(all_text=True, capture_path=<new file>)`, read the icon position in the image (points are pixels divided by 3; `ph_screen_size()` gives the screen size), and tap it with `ph_tap_point(x, y, on_screen=[<a label visible now>])`.
 3. Tap the icon at the top left of the feed header, to the left of "Inspiration". Get the header row with `ph_find("Inspiration")` (its `y`, and the title's left edge `x - w / 2`), tap the icon just left of that point with `ph_tap_point(..., on_screen=["Inspiration"])`, then confirm with `ph_wait(["Your inspiration"])` that it opened **Your inspiration**.
-4. Read both lists and report them before you change anything. `ph_observe(all_text=True)` returns a `Screen` that hides its text when printed; iterate it in the script and print only the topic lines under each heading.
+4. Read both lists and report them before you change anything. `ph_observe(all_text=True)` returns a `Screen` that hides its text when printed; iterate it in the script and print only the topic lines under each heading. With many topics, the second list sits behind the bottom tab bar: scroll this settings screen once with `ph_scroll("down", on_screen=["Your inspiration"])` and read again. This is the settings screen, not the feed.
+
+Chips the user typed show a pencil icon. A chip without one (seen: "Gaming Illustration" at the top of the first list) came from Edits' activity summary. Report it separately and do not remove it unless the user asks.
 
 The link "Based on your activity, summarized by AI >" under the first heading opens only a "How it works" sheet. It does not list inferred interests. Close it by tapping the dimmed area above the sheet.
 
@@ -52,7 +54,7 @@ Feed changes are not instant. Tell the user to judge the feed over the following
 - **Rejected topic**: "Beauty and makeup" did not become a chip in two attempts, and no error was shown. "Makeup" worked. When a topic fails twice, stop retrying it, report it, and offer a shorter phrase.
 - **Long batches**: run one topic per call, with a timeout on the call. A batch loop stalled once after typing with no output, and the topic was left unsent in the field. The helper bounds every ipb call with a timeout and flushes output per line, so print one progress line per topic. After a timeout, read the screen before you send anything again.
 
-Unverified: the helper steps above are unit-tested but have not yet been run end to end on a device. Check each capture and each chip on the first run.
+Checked on a device (2026-11-29, iOS 27.3, Edits 457.0.0): steps 1.2 to 1.4 with this helper, from Projects to both lists. Section 3 (adding a topic) has not been run with this helper yet. Check each capture and each chip on its first run.
 
 ## Boundaries
 

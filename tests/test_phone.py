@@ -547,6 +547,51 @@ class RealSubprocess(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "ipb home failed: boom"):
                     phone._ipb("home")
 
+    IDLE = ("echo 'no device is wired or tunnelled; connect one over USB; pick one with -s' >&2\n"
+            "echo '  12345678-ABCD-4EF0-9876-0123456789AB  phone  iPhone 16 Pro  "
+            "(localNetwork, tunnel disconnected)' >&2\nexit 3")
+
+    def idle_once(self, directory, then):
+        """A fake ipb that refuses with an idle tunnel until a fake xcrun has run, then runs
+        `then`. Both log their arguments."""
+        log = Path(directory) / "log"
+        woken = Path(directory) / "woken"
+        fake_ipb(directory, f'echo "ipb $*" >> "{log}"\nif [ ! -e "{woken}" ]; then\n{self.IDLE}\nfi\n{then}')
+        xcrun = Path(directory) / "xcrun"
+        xcrun.write_text(f'#!/bin/sh\necho "xcrun $*" >> "{log}"\ntouch "{woken}"\n', encoding="utf-8")
+        xcrun.chmod(0o755)
+        return log
+
+    def test_an_idle_wifi_tunnel_is_woken_once_and_the_call_retried(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = self.idle_once(directory, "exit 0")
+            with patch.dict(os.environ, path_with(directory)):
+                phone._ipb("home")
+            self.assertEqual(log.read_text().splitlines(), [
+                "ipb home",
+                "xcrun devicectl device info details --device 12345678-ABCD-4EF0-9876-0123456789AB",
+                "ipb home",
+            ])
+
+    def test_a_tunnel_that_stays_down_raises_after_one_wake(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = self.idle_once(directory, self.IDLE)
+            with patch.dict(os.environ, path_with(directory)):
+                with self.assertRaisesRegex(RuntimeError, "ipb home failed: .*tunnel disconnected"):
+                    phone._ipb("home")
+            self.assertEqual([line.split()[0] for line in log.read_text().splitlines()],
+                             ["ipb", "xcrun", "ipb"])
+
+    def test_other_failures_do_not_wake_or_retry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "log"
+            fake_ipb(directory, f'echo "ipb $*" >> "{log}"\n'
+                                "echo 'tap rejected: tunnel disconnected mid-call' >&2\nexit 3")
+            with patch.dict(os.environ, path_with(directory)):
+                with self.assertRaisesRegex(RuntimeError, "ipb tap failed"):
+                    phone._ipb("tap", "0.5", "0.5")
+            self.assertEqual(log.read_text().splitlines(), ["ipb tap 0.5 0.5"])
+
     def test_missing_ipb_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch.dict(os.environ, {"PATH": directory}):
