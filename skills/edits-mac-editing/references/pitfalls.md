@@ -30,11 +30,11 @@ Edits 457.0.0 on macOS. Each item was seen in a real project and checked by read
 
 ## Sound effects and animated text
 
-- `addSoundEffect` takes a catalog id or exact title from `searchSoundEffects`, not a file. It adds the sound at the playhead (`seek` first). Sounds that overlap in time go on separate audio tracks. The answer carries `licensed: false` for every sound tried. What that flag means was not checked.
-- `searchSoundEffects` matches plain words well ("sparkle", "finger snap", "laugh", "scream"). Abstract or multi-word phrases return `relevant: false` and no rows ("heavy brass", "laugh track", "pyong", "zoom", "emphasis"). A Korean word ("웃음") returned laugh sounds. Try a simpler word or browse a `category`.
+- `addSoundEffect` takes a catalog id or exact title from `searchSoundEffects`, not a file (a local wav goes in through `importToMediaBin` and `addMediaPanelItemsToTimeline` with `startTime`, see `emotion-combos.md`). It adds the sound at the playhead (`seek` first). Sounds that overlap in time go on separate audio tracks. The answer carries `licensed: false` for every sound tried. What that flag means was not checked.
+- `searchSoundEffects` matches words in sound titles ("sparkle", "finger snap", "wind chime", "laugh", "scream"). A query with no title match returns `relevant: false` and no rows ("heavy brass", "laugh track", "pyong", "zoom", "emphasis"), and a loose match can return unrelated rows ("drum hit" returned two boings). A Korean word ("웃음") returned laugh sounds. A text query returned at most 10 rows and a `category` browse 20. Try a simpler word or browse a `category`.
 - A sound that runs past the end of the timeline lengthens the project. A 3.8 s "Laugh (crowd)" added at 12.5 s on a 15 s project made the project 16.27 s, and the first export was 16.27 s long instead of 15 s (the tail content was not inspected). `trim` with `side: right` on the sound element shortens it and the project returns to 15 s. Right-trim worked on audio, unlike on text.
 - `applyEffect` applies to one video clip element, so an effect covers the whole clip. Split the clip with `splitAt` (`id`, `times`) to give each beat its own effect.
-- A text element's animation starts invisible. On the first frame at the element start nothing shows, and the text was readable by 0.5 to 1 s for `fligFlickerWord`, `fligZoomBox`, and `fligDriftUp`.
+- `fligFlickerWord`, `fligZoomBox`, and `fligDriftUp` start invisible: nothing shows on the first frame at the element start, and the text was readable by 0.5 to 1 s. `fligWavy` and `fligWiggle` already show the text on the first frame.
 - `addText` creates 24 pt HelveticaNeue text. Korean falls back to a system font. Set `setTextFont` (`AppleSDGothicNeo-Bold` resolved) and `setTextStyle` size. A 40 pt "민망해서 얼굴 빨개짐" wrapped to two lines, so keep reel captions short or set `boxWidth` in `setTextStyle`.
 
 ## Inspection and export
@@ -45,6 +45,7 @@ Edits 457.0.0 on macOS. Each item was seen in a real project and checked by read
 - `importLUT` color differs from ffmpeg `lut3d` on HLG footage (bluer, darker). See "Apply a LUT" in `SKILL.md`.
 - `export` returns before the file is complete. Poll `exportStatus` until it reports completion before reading the file.
 - `state.projectName` showed "test" for a project with another name. `state.projectTitle` was correct.
+- Seen in one Claude Code session: after `newProject` the server listed the editor tools (`tools/list` showed 277), but the client's tool search never surfaced them (`addSoundEffect`, `setTextAnimation`, and others). The calls worked when sent straight to the MCP endpoint. If editor tools are missing after the screen changes, reconnect the MCP server or start a new session.
 - The tool list follows the screen. `duplicateProject`, `duplicateViaMcomp`, `exportMcomp`, and `importMcomp` appear only on the home screen.
 - `exactElementValues` and `getTransformKeyframes` return the stored keyframe times and values, including floored times.
 

@@ -2,7 +2,7 @@
 
 Short-form reels often pair a text animation, a video effect, and a sound effect on one emotional beat (excited, embarrassed, emphasis, inner scream, burst of laughter). This table says which Edits catalog items to use for each beat.
 
-Verified in Edits 457.0.0 on macOS: one test project with five beats on a 15 s 9:16 clip. Each beat was exported, the frames were extracted with ffmpeg, and the audio level per 0.5 s window was measured. Every id below was applied by the tool call shown and appeared in the export. Items marked "unverified" were seen in a catalog but never applied.
+Verified in Edits 457.0.0 (build 1120543179, read from the app's Info.plist) on macOS: one test project with five beats on a 15 s 9:16 clip. The final export is 15.000 s, 1080x1920 HEVC with AAC. Frames at each beat start, +0.5 s, and +1.0 s were extracted from it with ffmpeg, and its audio level per 0.5 s window was measured. Every id below was applied by the tool call shown and appeared in the export. Items marked "unverified" were seen in a catalog but never applied.
 
 ## Verified table
 
@@ -28,13 +28,22 @@ Other catalog items that fit the same beats but were not applied (unverified): t
 
 ## How `addSoundEffect` works
 
-Edits has a searchable server sound-effects catalog. It takes no file.
+Edits has a searchable server sound-effects catalog, and `addSoundEffect` takes a catalog sound, not a file. A local file goes in another way (see "Sound that the catalog lacks").
 
 1. `searchSoundEffects` with `query` (one plain word works best) or `category` (`comedy`, `reactions`, `alerts`, `musical`, `transitions`, `cinematic`, and others). It returns up to 20 rows with `id`, `title`, `durationSeconds`.
 2. `seek` to the time the sound should start.
 3. `addSoundEffect` with `effect` set to the `id`, the `audioAssetId`, or the exact title. The sound starts at the playhead. The answer gives the element `id`, `trackId`, and `duration`.
 
-`getCapabilities` does not list sounds as a catalog kind. `searchSoundEffects` is the only way to browse them. The editor tool list has `searchSoundEffects`, `listSoundEffects`, `previewSoundEffect`, `replaceSoundEffect`, `deleteSoundEffect`, and `splitSoundEffect`, and it shows them only on the editor screen.
+`listSoundEffects` returns only five bundled test files (`arpeggio-5s.mp3`, `beat-pattern-5s.wav`, `descending-scale-5s.aiff`, `sample-sfx`, `warm-pad-5s.m4a`) and points to `searchSoundEffects` for the real catalog. `getCapabilities` does not list sounds as a catalog kind. `searchSoundEffects` is the only way to browse them. The editor tool list has `searchSoundEffects`, `listSoundEffects`, `previewSoundEffect`, `replaceSoundEffect`, `deleteSoundEffect`, and `splitSoundEffect`, and it shows them only on the editor screen.
+
+## Sound that the catalog lacks
+
+When no catalog sound fits (no "Pyong", no heavy brass hit), put a local file at the beat start. Only paths under `~/Movies` are reachable.
+
+1. `importToMediaBin` with `path`. It returns `aliasId`.
+2. `addMediaPanelItemsToTimeline` with `aliasIds: [aliasId]` and `startTime` in seconds. A 0.6 s wav went to a new audio track at the exact start time (1.5 s) with no ripple. Delete it afterward with `selectById` and `delete` if it was only a test; the project length did not change.
+
+`addMedia` with `audioKind: soundEffect` was not tried (unverified). Do not commit third-party sound files to a public repository; check each file's license first.
 
 ## Procedure
 
@@ -49,7 +58,7 @@ Edits has a searchable server sound-effects catalog. It takes no file.
 4. Read back with `elements` (start times) and `getElement` (`animation` on the text). Trim any sound that runs past the end of the timeline with `trim` (`side` right, `deltaSeconds` the overrun).
 5. Export under `~/Movies` and measure: ffprobe for duration, per-window audio level for sound starts, extracted frames for text and effects.
 
-Timing rule: start the sound at the text element's start time, which is the first frame of its animation. In the test, the audio level jumped in the window that began at each text start (0.5 s, 3.5 s, 6.5 s, 9.5 s, 12.5 s), and the text was still invisible on that first frame and fully visible about 0.5 s later. The sound therefore leads the readable text slightly, which suits a hit or a pop. For a slower animation such as `fligFlickerWord`, start the sound 0.1 to 0.2 s later if it should land on the first visible word (unverified offset).
+Timing rule: start the sound at the text element's start time, which is the first frame of its animation. In the test, the audio level (0.5 s windows) jumped in the window that began at each text start (0.5 s, 3.5 s, 6.5 s, 9.5 s, 12.5 s); the windows are coarse, so the exact onset inside a window was not measured. The three entrance animations (`fligFlickerWord`, `fligZoomBox`, `fligDriftUp`) show no text on their first frame and are readable by about 0.5 to 1 s, so the sound leads the readable text slightly, which suits a hit or a pop. `fligWavy` and `fligWiggle` already show the text on the first frame. For a slower animation such as `fligFlickerWord`, start the sound 0.1 to 0.2 s later if it should land on the first visible word (unverified offset).
 
 ## Not available in Edits
 
