@@ -28,6 +28,15 @@ Edits 457.0.0 on macOS. Each item was seen in a real project and checked by read
 - `addSoundEffect` places the sound at the playhead. It goes on any audio track that has room there, which can be the voiceover track, or on a new track. Check its track with `elements` and move it if needed.
 - After `splitAt` on an audio clip, deleting the middle piece does not move the later piece.
 
+## Sound effects and animated text
+
+- `addSoundEffect` takes a catalog id or exact title from `searchSoundEffects`, not a file. It adds the sound at the playhead (`seek` first). Sounds that overlap in time go on separate audio tracks. The answer carries `licensed: false` for every sound tried. What that flag means was not checked.
+- `searchSoundEffects` matches plain words well ("sparkle", "finger snap", "laugh", "scream"). Abstract or multi-word phrases return `relevant: false` and no rows ("heavy brass", "laugh track", "pyong", "zoom", "emphasis"). A Korean word ("웃음") returned laugh sounds. Try a simpler word or browse a `category`.
+- A sound that runs past the end of the timeline lengthens the project. A 3.8 s "Laugh (crowd)" added at 12.5 s on a 15 s project made the project 16.27 s, and the first export was 16.27 s long instead of 15 s (the tail content was not inspected). `trim` with `side: right` on the sound element shortens it and the project returns to 15 s. Right-trim worked on audio, unlike on text.
+- `applyEffect` applies to one video clip element, so an effect covers the whole clip. Split the clip with `splitAt` (`id`, `times`) to give each beat its own effect.
+- A text element's animation starts invisible. On the first frame at the element start nothing shows, and the text was readable by 0.5 to 1 s for `fligFlickerWord`, `fligZoomBox`, and `fligDriftUp`.
+- `addText` creates 24 pt HelveticaNeue text. Korean falls back to a system font. Set `setTextFont` (`AppleSDGothicNeo-Bold` resolved) and `setTextStyle` size. A 40 pt "민망해서 얼굴 빨개짐" wrapped to two lines, so keep reel captions short or set `boxWidth` in `setTextStyle`.
+
 ## Inspection and export
 
 - `captureFrame` returns colors that look washed out. Exported colors are correct.
