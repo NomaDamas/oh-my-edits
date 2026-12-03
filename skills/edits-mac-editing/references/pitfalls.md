@@ -17,7 +17,7 @@ Edits 457.0.0 on macOS. Each item was seen in a real project and checked by read
 
 - `trim` on the right edge of a text element sets a wrong length. A 0.533 s caption trimmed by -2.633 became 24.133 s and pushed other captions to other tracks. Move text with `move` and read it back with `getElement`. Photo overlays trim correctly.
 - `setEmphasis` with `backgroundPill` (color `#RRGGBBAA`) draws a dark pill behind a caption without a separate shape.
-- `setTextFont` picks up a font that was just installed in `~/Library/Fonts` without restarting the app.
+- `setTextFont` picks up a font that was just installed in `~/Library/Fonts` without restarting the app. Pass its PostScript name (for example `BMHANNA11yrsold`, `Pretendard-Bold`, `GmarketSansBold`): it renders that font, Korean included, even though `listFonts` does not list it. The built-in Edits fonts drew Korean in the system gothic.
 
 ## Audio
 
@@ -27,6 +27,8 @@ Edits 457.0.0 on macOS. Each item was seen in a real project and checked by read
 - `replaceAudio` accepts only songs from the music library and rejects imported wav files.
 - `addSoundEffect` places the sound at the playhead. It goes on any audio track that has room there, which can be the voiceover track, or on a new track. Check its track with `elements` and move it if needed.
 - After `splitAt` on an audio clip, deleting the middle piece does not move the later piece.
+- `listTTSVoices` returned 27 voices, all English. There is no Korean text-to-speech in Edits, so make Korean narration outside and add it as a file.
+- To add an audio file, `importToMediaPanel` with `path`, then `addMediaPanelItemsToTimeline` with `aliasIds` and `startTime`. (`emotion-combos.md` names `importToMediaBin` for the same step: use whichever name the tool list shows.) `slipClip` (`id`, `deltaSeconds`) moves only the source in-point: the clip keeps its place and length on the timeline.
 
 ## Sound effects and animated text
 
@@ -40,7 +42,9 @@ Edits 457.0.0 on macOS. Each item was seen in a real project and checked by read
 ## Inspection and export
 
 - `captureFrame` returns colors that look washed out. Exported colors are correct.
-- A 9:16 project exports as 1440x2560 HEVC at 30 fps with the default settings.
+- A 9:16 project exports as 1440x2560 HEVC at 30 fps with the default settings. With `setFrameRate` 60, a 60 fps project exported 1440x2560 at 60 fps.
+- `seek` fails with "playhead did not reach <t>s" while a clip is selected or the mask tool is still presented. Call `clearSelection` and `dismissTool` first, and retry in a loop when it still fails.
+- `jobStatus` takes `id`, not `jobId`.
 - `setExportSettings` HDR (HLG, 10-bit) resets to SDR (8-bit bt709) after `closeProject` and `openProject`. Set it again right before each export and check the file with `ffprobe`.
 - `importLUT` color differs from ffmpeg `lut3d` on HLG footage (bluer, darker). See "Apply a LUT" in `SKILL.md`.
 - `export` returns before the file is complete. Poll `exportStatus` until it reports completion before reading the file.
