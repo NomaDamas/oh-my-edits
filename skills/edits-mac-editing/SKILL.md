@@ -23,7 +23,7 @@ Before you start, the `edits` MCP server must answer `state` (see `edits-setup`)
 - Positions are fractions of the canvas, 0 to 1, with the origin at the top left.
 - `setTextPosition` places the center of the text.
 - On a 9:16 canvas, a text size in pt equals the text's pixel size at 1080x1920 divided by 3. Glyph bounds matched another renderer within 1 px at that size.
-- The timeline runs at 30 fps. `slipClip` and `addMediaPanelItemsToTimeline` snap source times and lengths to frames.
+- The timeline runs at 30 fps by default. A 60 fps project also works: `setFrameRate` 60, then an export at 1440x2560 60 fps. `slipClip` and `addMediaPanelItemsToTimeline` snap source times and lengths to frames.
 - `setVolume` is linear gain: 1 is 0 dB, 10 is +20 dB.
 
 ## Recipes
@@ -74,11 +74,28 @@ Keep the user's changes. Do not restore an element the user deleted.
 `setMask` sets the starting mask, but it does not write keyframe values. To key a mask:
 
 1. `setMask` with the starting shape.
-2. `seek` to the keyframe time, then `selectById` the element.
-3. `toggleMaskKeyframe` with `true`.
-4. Read the fields with `valueFields`, then set them with `editValueField`.
+2. `clearSelection` and `dismissTool`, then `seek` to the keyframe time. `seek` fails with "playhead did not reach" while a clip is selected or a tool is open, so retry after both calls.
+3. `selectById` the element and `selectTool` with `tool: "mask"`.
+4. `toggleMaskKeyframe` with `true`.
+5. Read the fields with `valueFields`, then set them with `editValueField` (`match`, `index`, `text`). The edit lands on the keyframe at the playhead. Read `valueFields` again after each edit.
 
-Field values are in source pixels: the full canvas size for a shape, or the image size for a photo. When several fields show the same value (for example `0`), address the field by index.
+Field values are in source pixels: the displayed source size for a video clip (2160x3840 for a 4K iPhone clip rotated -90), the full canvas size for a shape, or the image size for a photo. The mask fields sit next to each other in `valueFields`, in the order `x`, `y`, `rotation`, `width`, `height`. With srcW x srcH as that size and the normalized mask values from `getElement`:
+
+- x = round(srcW * (centerX - 0.5)) and y = round(srcH * (centerY - 0.5)). They are the offset of the mask center from the frame center, and up is negative.
+- width = round(srcW * mask width) and height = round(srcH * mask height).
+
+To find the fields, compute the strings for the keyframe's current mask and look for that run in `valueFields`. When several fields show the same value (for example `0`), set `index` to the number of earlier fields with the same text.
+
+To check the keyframes, read `getElement`: `mediaKeyframes[]` lists each keyframe's `time` and its `mask` (`centerX`, `centerY`, `width`, `height`, `feather`, `rotation`, `inverted`), all normalized. `time` is in source seconds, `sourceInPoint` plus the offset into the clip. On a clip at normal speed (the only case checked), the timeline time of a keyframe is the clip `startTime` plus (`time` minus `sourceInPoint`).
+
+### Blur a region
+
+To blur or pixelate one region of a main clip, put a copy of the clip above it and mask the effect to the region:
+
+1. `duplicate` the main clip with `placement: "newTrackSameTime"`. The copy goes on a new overlay track directly above the main track, below overlays such as text. It returns `cloneId`.
+2. `applyEffect` on the copy (for example `effect: "video_pixelate"`).
+3. `setMask` on the copy with an ellipse over the region (`feather` 0.15 was used).
+4. If the region moves, key the mask as in "Animate a mask". For a position that follows the subject, track it outside Edits (local OpenCV CSRT worked) and write the values as mask keyframes. `trackObject` uploads the clip to Meta's server and timed out after 120 s on a 57 s 60 fps 1440x2560 clip.
 
 ### Follow a curve that the easing presets lack
 
