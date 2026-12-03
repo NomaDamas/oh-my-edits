@@ -98,6 +98,8 @@ On a clip with changed speed, the two keyframe tools use different units:
 
 To zoom so that source point (cx, cy) sits at the canvas center at scale z, set position x = 0.5 + (0.5 - cx) * z and y = 0.5 + (0.5 - cy) * z. Position is the clip center.
 
+To pair a text animation, a video effect, and a sound effect on an emotional beat (excited, embarrassed, emphasis, inner scream, laughter), use the verified table in [references/emotion-combos.md](references/emotion-combos.md).
+
 More observed behavior for text, tracks, and audio is in [references/pitfalls.md](references/pitfalls.md).
 
 ## Safety
